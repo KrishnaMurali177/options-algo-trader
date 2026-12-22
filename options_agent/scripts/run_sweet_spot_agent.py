@@ -619,7 +619,12 @@ def check_sweet_spot(symbol: str, max_chop: int = 5, min_chop: int = 2,
         # ── PB EMA inside-band gate (golden: ON, 13/55) ──
         # Reject when price is *between* the fast/slow EMAs — PB EMA's
         # "no zone" state. Symmetric: does not block direction, only chop.
-        if pb_ema and len(bars) >= pb_ema_slow:
+        # Active from the first scan, exactly like replay_sweet_spot.py (EMAs seeded on
+        # today's bars, adjust=False). The old `len(bars) >= pb_ema_slow` guard needed 55
+        # of today's bars, i.e. 14:05 ET, after the 14:04 entry cutoff, so live never
+        # applied this filter while every backtest did (2026-12-18 study: SPY in-band
+        # trades 186 ct, -$1,453).
+        if pb_ema and len(bars) > 0:
             close = bars["Close"].astype(float)
             ema_f = float(close.ewm(span=pb_ema_fast, adjust=False).mean().iloc[-1])
             ema_s = float(close.ewm(span=pb_ema_slow, adjust=False).mean().iloc[-1])
@@ -740,7 +745,7 @@ def check_sweet_spot(symbol: str, max_chop: int = 5, min_chop: int = 2,
 
         # Capture indicator snapshot for reproducibility verification
         _ema_f = _ema_s = None
-        if pb_ema and len(bars) >= pb_ema_slow:
+        if pb_ema and len(bars) > 0:
             _close = bars["Close"].astype(float)
             _ema_f = round(float(_close.ewm(span=pb_ema_fast, adjust=False).mean().iloc[-1]), 4)
             _ema_s = round(float(_close.ewm(span=pb_ema_slow, adjust=False).mean().iloc[-1]), 4)
